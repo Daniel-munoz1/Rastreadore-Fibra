@@ -1,0 +1,5 @@
+# Datos de la red: nunca subirlos
+*.kmz
+*.kml
+*.zip
+.env
