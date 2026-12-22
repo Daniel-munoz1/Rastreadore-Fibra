@@ -148,3 +148,46 @@ cfg.open=!$('key').value;$('f').after(cfg);
 for(const id of['key','kn','kc','ke','h','res']){const l=document.querySelector('label[for='+id+']');if(l)cfg.append(l);cfg.append($(id));if(id==='key')cfg.append($('go'))}
 const awake=()=>{if(document.visibilityState==='visible')navigator.wakeLock?.request('screen').catch(()=>{})};
 document.addEventListener('visibilitychange',awake);document.addEventListener('click',awake,{once:true});
+
+// Nodo principal: busca el camino por las rutas del KMZ
+let G0,Gfor,main=null,cli=null,lastP=null;
+try{main=JSON.parse(localStorage.getItem('np'))}catch{}
+function snap(p,a,b){const k=Math.cos(p[0]*Math.PI/180),dx=(b[1]-a[1])*k,dy=b[0]-a[0];
+const t=Math.max(0,Math.min(1,((p[1]-a[1])*k*dx+(p[0]-a[0])*dy)/(dx*dx+dy*dy||1)));return{t,q:[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]}}
+function graph(){const P=[],id=new Map(),adj=[],E=[],cuts=new Map();
+const v=p=>{const key=p[0].toFixed(6)+','+p[1].toFixed(6);if(!id.has(key)){id.set(key,P.length);P.push(p);adj.push([])}return id.get(key)};
+const link=(a,b)=>{if(a===b)return;const d=dist(P[a],P[b]);adj[a].push([b,d]);adj[b].push([a,d]);E.push([a,b])};
+lines.forEach((l,li)=>[l.c[0],l.c[l.c.length-1]].forEach(e=>lines.forEach((m,mi)=>{if(mi===li)return;let best;
+for(let i=1;i<m.c.length;i++){const a=m.c[i-1],b=m.c[i];
+if(e[0]<Math.min(a[0],b[0])-2e-4||e[0]>Math.max(a[0],b[0])+2e-4||e[1]<Math.min(a[1],b[1])-2e-4||e[1]>Math.max(a[1],b[1])+2e-4)continue;
+const s=snap(e,a,b),d=dist(e,s.q);if(d<15&&(!best||d<best.d))best={d,i,...s}}
+if(best){const key=mi+':'+best.i;if(!cuts.has(key))cuts.set(key,[]);cuts.get(key).push({t:best.t,q:best.q,e})}})));
+lines.forEach((l,li)=>{for(let i=1;i<l.c.length;i++){let prev=v(l.c[i-1]);
+for(const c of(cuts.get(li+':'+i)||[]).sort((a,b)=>a.t-b.t)){const n=v(c.q);link(prev,n);link(v(c.e),n);prev=n}link(prev,v(l.c[i]))}});
+return{P,adj,E}}
+function route(from,to){if(Gfor!==lines){G0=graph();Gfor=lines}const{P,adj,E}=G0;
+const near1=p=>{let best;for(const[a,b]of E){const s=snap(p,P[a],P[b]),d=dist(p,s.q);if(!best||d<best.d)best={d,a,b,q:s.q}}return best};
+const s=near1(from),t=near1(to);if(!s||s.d>60||t.d>60)return null;
+if((s.a===t.a&&s.b===t.b)||(s.a===t.b&&s.b===t.a))return[s.q,t.q];
+const D=P.map(()=>Infinity),prev=[],H=[];
+const push=(d,n)=>{let i=H.push([d,n])-1;while(i){const j=(i-1)>>1;if(H[j][0]<=d)break;[H[i],H[j]]=[H[j],H[i]];i=j}};
+const pop=()=>{const top=H[0],last=H.pop();if(H.length){H[0]=last;let i=0;for(;;){let c=2*i+1;if(c>=H.length)break;if(c+1<H.length&&H[c+1][0]<H[c][0])c++;if(H[c][0]>=H[i][0])break;[H[i],H[c]]=[H[c],H[i]];i=c}}return top};
+for(const n of[s.a,s.b]){D[n]=dist(s.q,P[n]);push(D[n],n)}
+while(H.length){const[d,n]=pop();if(d>D[n])continue;for(const[m,w]of adj[n])if(d+w<D[m]){D[m]=d+w;prev[m]=n;push(D[m],m)}}
+const end=D[t.a]+dist(P[t.a],t.q)<D[t.b]+dist(P[t.b],t.q)?t.a:t.b;if(D[end]===Infinity)return null;
+const out=[t.q];for(let n=end;n!==undefined;n=prev[n])out.push(P[n]);out.push(s.q);return out.reverse()}
+const box=document.createElement('div');box.innerHTML='<p id="np"></p><div class="two"><button id="isn">Es el nodo principal</button><button id="isc">Es el cliente</button></div><button id="clr">Quitar nodo y cliente</button>';$('map').after(box);
+function status(t){$('np').textContent=t||('Nodo principal: '+(main?'marcado':'sin marcar')+'. Cliente: '+(cli?'marcado':'sin marcar')+'. Toca un punto y usa un botón.')}
+const set0=setStart,tap0=tap;
+function follow(p,n){const r=route(main,cli||p);if(!r||r.length<2){status('No hallé camino por las rutas. Revisa que las líneas se toquen.');return false}
+path=r;cum=[0];for(let i=1;i<r.length;i++)cum[i]=cum[i-1]+dist(r[i-1],r[i]);
+$('node').replaceChildren(new Option('A – Nodo principal',0));fit=false;fillFrom();set0(p,n);
+status(project(p).d>15?'Ojo: ese punto no está en el camino del nodo al cliente.':'Camino desde el nodo principal. Verifica que sea el que sigue tu hilo.');return true}
+setStart=function(p,n){lastP=p;if(main)follow(p,n);else set0(p,n)};
+tap=function(p){if(main)setStart(p,'Punto tocado en el mapa');else tap0(p)};
+const mark1=which=>{if(!lastP){status('Primero toca un punto en el mapa o usa “Medir desde aquí” en la lista.');return}
+if(which==='n'){main=lastP;cli=null;try{localStorage.setItem('np',JSON.stringify(main))}catch{}}else{if(!main){status('Marca primero el nodo principal.');return}cli=lastP}
+follow(lastP,which==='n'?'Nodo principal':'Cliente')};
+$('isn').onclick=()=>mark1('n');$('isc').onclick=()=>mark1('c');
+$('clr').onclick=()=>{main=cli=null;try{localStorage.removeItem('np')}catch{}build();status()};
+status();
