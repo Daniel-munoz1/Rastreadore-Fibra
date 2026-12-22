@@ -5,7 +5,7 @@ return 12742000*Math.asin(Math.sqrt(x*x+Math.cos(a[0]*k)*Math.cos(b[0]*k)*y*y))}
 const coords=t=>t.trim().split(/\s+/).map(s=>{const p=s.split(',').map(Number);return[p[1],p[0]]}).filter(p=>isFinite(p[0])&&isFinite(p[1]));
 $('f').onchange=async e=>{const file=e.target.files[0];if(!file)return;
 try{let text;
-if(/\.kmz$/i.test(file.name)){const z=await JSZip.loadAsync(file);text=(await Promise.all(z.file(/\.kml$/i).map(x=>x.async('string'))))}else text=[await file.text()];
+if((await file.slice(0,2).text())==="PK"){const z=await JSZip.loadAsync(file);text=(await Promise.all(z.file(/\.kml$/i).map(x=>x.async('string'))))}else text=[await file.text()];
 lines=[];pts=[];
 for(const t of text)for(const pm of new DOMParser().parseFromString(t,'text/xml').getElementsByTagName('Placemark')){const n=pm.getElementsByTagName('name')[0]?.textContent.trim()||'Sin nombre';
 for(const l of pm.getElementsByTagName('LineString')){const c=coords(l.getElementsByTagName('coordinates')[0]?.textContent||'');if(c.length>1)lines.push({n,c})}
