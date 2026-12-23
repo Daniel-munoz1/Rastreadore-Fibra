@@ -3,9 +3,13 @@
 
 <link rel="stylesheet" href="css/estilos.css"></head><body>
 <div id="map"></div><aside>
+<h1>Medidor de fibra</h1>
 <button id="cur">Poner cursor</button><button id="gps">Ubicarme donde estoy</button>
 <button id="tn">Medir hacia el nodo</button><button id="tc">Medir hacia el cliente</button>
 <input id="m" type="number" inputmode="decimal" placeholder="Metros OTDR"><div id="out">Abre Ajustes para cargar mapa y KMZ.</div>
+<div id="hits" class="row"></div>
+<div id="nav" hidden><p>Ir al punto con</p><div class="row"><a id="gm" target="_blank" rel="noopener">Maps</a><a id="wz" target="_blank" rel="noopener">Waze</a><a id="ge" target="_blank" rel="noopener">Earth</a></div></div>
+<details><summary>Contenido del KMZ</summary><div id="kmz">Sin archivo cargado.</div></details>
 <details><summary>Ajustes</summary><input id="key" type="password" placeholder="Clave de Google"><button id="go">Cargar mapa</button>
 <p>KMZ</p><input id="f" type="file"><p>Holgura %</p><input id="h" type="number" value="0"><p>Metros por reserva</p><input id="r" type="number" value="0"><button id="fix">Fijar nodo aquí</button></details>
 </aside>

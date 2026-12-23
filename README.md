@@ -9,6 +9,9 @@ Ubica en un mapa 3D el daño medido con OTDR, sobre las rutas de un archivo KMZ.
 
 El nodo se toma del marcador "Media Commerce" del KMZ, o se fija a mano.
 
+- **Maps, Waze o Earth** abre el punto del daño.
+- **Contenido del KMZ** muestra carpetas, rutas y puntos.
+
 ## Archivos
 - `index.html`: pantalla
 - `css/estilos.css`: distribución (mapa a la izquierda, controles a la derecha)

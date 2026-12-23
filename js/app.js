@@ -6,6 +6,7 @@ try{node=JSON.parse(localStorage.getItem('np'));$('key').value=localStorage.getI
 $('f').onchange=async e=>{const file=e.target.files[0];if(!file)return;say('Leyendo…');
 try{await leerKMZ(file);
 if(!lines.length){say('Ese archivo no tiene rutas (líneas).');return}
+listKMZ();
 const mc=pts.find(x=>/media\s*commerce/i.test(x.n));if(mc)node=mc.p;
 ready_()}catch(err){say('Error al abrir: '+err.message)}};
 function ready_(){ok=false;if(!lines.length)return;
@@ -16,7 +17,7 @@ ok=tree(node);if(!ok){say('El nodo está lejos de las rutas. Vuelve a fijarlo.')
 map.center=G3(me||node);render()}
 function line(c,color,w){const l=new lib.Polyline3DElement({strokeColor:color,strokeWidth:w,altitudeMode:'CLAMP_TO_GROUND',drawsOccludedSegments:true});l.path=c.map(G3);map.append(l);return l}
 function mark(p,label,color){const m=new lib.Marker3DElement({position:G3(p),label,altitudeMode:'CLAMP_TO_GROUND'});m.append(new Pin({background:color,borderColor:'#fff',glyphColor:'#fff'}));map.append(m);return m}
-function render(){drawn.forEach(o=>o.remove());drawn=[];if(!map)return;
+function render(){drawn.forEach(o=>o.remove());drawn=[];$('hits').replaceChildren();go_(me);if(!map)return;
 if(node)drawn.push(mark(node,'Nodo Media Commerce','#1e40ff'));
 if(me)drawn.push(mark(me,'Aquí estoy','#111111'));
 $('tn').className=side==='node'?'on':'';$('tc').className=side==='node'?'':'on';
@@ -29,6 +30,7 @@ if(!m){drawn.push(line(side==='node'?s.node.map(x=>x.p):[s.node[0].p],'#00e5ff',
 const hits=[],seen=new Set();for(const path of paths){const h=walk(path,m,k,r);if(!h)continue;const key=h.p.map(v=>v.toFixed(5)).join();if(!seen.has(key)){seen.add(key);hits.push(h)}}
 if(!hits.length){say(text+' Los '+m+' m pasan del final de la ruta hacia ese lado.');return}
 hits.slice(0,8).forEach((h,i)=>{drawn.push(line([...h.line,h.p],'#00e5ff',7),mark(h.p,'Daño '+(hits.length>1?i+1+' ':'')+'('+m+' m)','#e91e63'))});
+go_(hits[0].p);if(hits.length>1)hits.slice(0,8).forEach((h,i)=>$('hits').append(btn('Daño '+(i+1),()=>{go_(h.p);view(h.p)})));
 const near=pts.map(x=>[dist(x.p,hits[0].p),x.n]).sort((a,b)=>a[0]-b[0])[0];
 say(text+(hits.length>1?' Hay '+hits.length+' ramales posibles: revisa cada “Daño”.':' Daño marcado'+(near?', a '+Math.round(near[0])+' m en línea recta de '+near[1]:'')+'.'));
 map.center=G3(hits[0].p);map.range=300}
@@ -46,3 +48,20 @@ $('gps').onclick=()=>{if(!map)return say('Carga primero el mapa.');say('Buscando
 $('tn').onclick=()=>{side='node';render()};$('tc').onclick=()=>{side='client';render()};
 $('m').oninput=$('h').oninput=$('r').oninput=render;
 $('fix').onclick=()=>{if(!me)return say('Primero pon el cursor sobre el nodo.');node=me;me=null;try{localStorage.setItem('np',JSON.stringify(node))}catch{}ready_()};
+
+// Navegación y contenido del KMZ
+function go_(p){$('nav').hidden=!p;if(!p)return;const c=p[0].toFixed(6)+','+p[1].toFixed(6);
+$('gm').href='https://www.google.com/maps/dir/?api=1&destination='+c;
+$('wz').href='https://waze.com/ul?ll='+c+'&navigate=yes';
+$('ge').href='https://earth.google.com/web/search/'+c}
+function view(p){if(map){map.center=G3(p);map.range=300}}
+function btn(t,fn){const b=document.createElement('button');b.textContent=t;b.onclick=fn;return b}
+let sel;
+function listKMZ(){const box=$('kmz'),head=document.createElement('p');
+head.textContent=fileName+': '+lines.length+' rutas y '+pts.length+' puntos.';box.replaceChildren(head);
+const groups=new Map();for(const x of[...lines,...pts]){if(!groups.has(x.f))groups.set(x.f,[]);groups.get(x.f).push(x)}
+for(const[name,items]of groups){const d=document.createElement('details'),s=document.createElement('summary');s.textContent=name+' ('+items.length+')';d.append(s);
+d.ontoggle=()=>{if(!d.open||d.children.length>1)return;for(const x of items){
+const label=x.c?'Ruta: '+x.n+' – '+Math.round(x.c.reduce((t,p,i)=>i?t+dist(x.c[i-1],p):0,0))+' m':x.n;
+d.append(btn(label,()=>{const p=x.p||x.c[0];go_(p);if(!map)return;if(sel)sel.remove();sel=x.c?line(x.c,'#ffd60a',9):mark(p,x.n,'#f59e0b');view(p)}))}};
+box.append(d)}}
